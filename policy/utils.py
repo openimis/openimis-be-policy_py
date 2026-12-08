@@ -57,6 +57,7 @@ def get_contribution_plan_uuid(policy):
     # the relation can also be given as an (unsaved) ContributionPlan instance
     return getattr(contribution_plan, "id", contribution_plan)
 
+
 def get_members(policy, family, user, members=None):
     if members:
         return members
