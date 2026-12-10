@@ -447,22 +447,27 @@ class FilteredPoliciesService(object):
 
     def build_query(self, req):
         # TODO: prevent direct dependency on claim_ded structure?
+        # Only the live DedRem rows count: older versions left archived (validity_to
+        # set) by earlier releases would otherwise be summed again.
+        dedrem_live = Q(*core.filter_validity(prefix="claim_ded_rems__"))
+
+        def dedrem_sum(field):
+            return Sum(f"claim_ded_rems__{field}", filter=dedrem_live)
+
         res = (
             Policy.objects.prefetch_related("product")
             .prefetch_related("officer")
-            .annotate(total_ded_g=Sum("claim_ded_rems__ded_g"))
-            .annotate(total_ded_ip=Sum("claim_ded_rems__ded_ip"))
-            .annotate(total_ded_op=Sum("claim_ded_rems__ded_op"))
-            .annotate(total_rem_g=Sum("claim_ded_rems__rem_g"))
-            .annotate(total_rem_op=Sum("claim_ded_rems__rem_op"))
-            .annotate(total_rem_ip=Sum("claim_ded_rems__rem_ip"))
-            .annotate(total_rem_consult=Sum("claim_ded_rems__rem_consult"))
-            .annotate(total_rem_surgery=Sum("claim_ded_rems__rem_surgery"))
-            .annotate(total_rem_delivery=Sum("claim_ded_rems__rem_delivery"))
-            .annotate(
-                total_rem_hospitalization=Sum("claim_ded_rems__rem_hospitalization")
-            )
-            .annotate(total_rem_antenatal=Sum("claim_ded_rems__rem_antenatal"))
+            .annotate(total_ded_g=dedrem_sum("ded_g"))
+            .annotate(total_ded_ip=dedrem_sum("ded_ip"))
+            .annotate(total_ded_op=dedrem_sum("ded_op"))
+            .annotate(total_rem_g=dedrem_sum("rem_g"))
+            .annotate(total_rem_op=dedrem_sum("rem_op"))
+            .annotate(total_rem_ip=dedrem_sum("rem_ip"))
+            .annotate(total_rem_consult=dedrem_sum("rem_consult"))
+            .annotate(total_rem_surgery=dedrem_sum("rem_surgery"))
+            .annotate(total_rem_delivery=dedrem_sum("rem_delivery"))
+            .annotate(total_rem_hospitalization=dedrem_sum("rem_hospitalization"))
+            .annotate(total_rem_antenatal=dedrem_sum("rem_antenatal"))
         )
         res.query.group_by = ["id"]
         if hasattr(req, "chf_id"):
